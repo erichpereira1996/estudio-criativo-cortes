@@ -2502,11 +2502,10 @@
     // as abas so aparecem no comeco de cada caminho
     $('modos').hidden = !(id === 'tela1' || id === 'legendarVideo' || (id === 'aovivo' && !avAtivo));
     if (id === 'tela1' || id === 'aovivo' || id === 'legendarVideo') {
-      modoCorte = id === 'aovivo' ? 'aovivo' : 'video';
+      const selecionado = id === 'legendarVideo' ? 'legendar' : (id === 'aovivo' ? 'aovivo' : 'video');
+      modoCorte = selecionado === 'legendar' ? 'video' : selecionado;
       document.querySelectorAll('#modos [data-modo-corte]').forEach((b) =>
-        b.setAttribute('aria-pressed', String(b.dataset.modoCorte === modoCorte)));
-      document.querySelectorAll('#modos [data-modo-corte]').forEach((b) =>
-      b.setAttribute('aria-pressed', String(b.dataset.modoCorte === (id === 'legendarVideo' ? 'legendar' : id))));
+        b.setAttribute('aria-pressed', String(b.dataset.modoCorte === selecionado)));
     }
   }
 
