@@ -2028,17 +2028,17 @@
       </div>
       <button class="btn p" id="btnFecharPersonalizar" type="button" aria-label="Fechar"><i data-lucide="x" class="i"></i></button>
     </div>
-    <p style="text-align:left; margin:8px 0 0">Escolha a cor de destaque do app. O verde neon continua como padrão e a escolha fica salva neste computador.</p>
+    <p style="text-align:left; margin:8px 0 0">Escolha a cor de destaque do app. O cinza brilhante é o padrão e a escolha fica salva neste computador.</p>
     <div class="tema-opcoes" id="temaOpcoes">
-      <button class="tema-opcao" type="button" data-tema="verde" aria-pressed="true"><span class="tema-amostra" style="color:#a3ff12;background:#a3ff12"></span><span>Verde neon</span></button>
+      <button class="tema-opcao" type="button" data-tema="verde" aria-pressed="false"><span class="tema-amostra" style="color:#a3ff12;background:#a3ff12"></span><span>Verde neon</span></button>
       <button class="tema-opcao" type="button" data-tema="azul" aria-pressed="false"><span class="tema-amostra" style="color:#36b8ff;background:#36b8ff"></span><span>Azul elétrico</span></button>
       <button class="tema-opcao" type="button" data-tema="roxo" aria-pressed="false"><span class="tema-amostra" style="color:#c084fc;background:#c084fc"></span><span>Roxo criativo</span></button>
       <button class="tema-opcao" type="button" data-tema="laranja" aria-pressed="false"><span class="tema-amostra" style="color:#ff9f43;background:#ff9f43"></span><span>Laranja vivo</span></button>
       <button class="tema-opcao" type="button" data-tema="vermelho" aria-pressed="false"><span class="tema-amostra" style="color:#ff647c;background:#ff647c"></span><span>Vermelho</span></button>
-      <button class="tema-opcao" type="button" data-tema="cinza" aria-pressed="false"><span class="tema-amostra" style="color:#d9e1e8;background:linear-gradient(135deg,#8b98a5,#ffffff,#b8c4cf)"></span><span>Cinza brilhante</span></button>
+      <button class="tema-opcao" type="button" data-tema="cinza" aria-pressed="true"><span class="tema-amostra" style="color:#d9e1e8;background:linear-gradient(135deg,#8b98a5,#ffffff,#b8c4cf)"></span><span>Cinza brilhante</span></button>
     </div>
     <div class="tema-rodape">
-      <span class="pasta-status" id="temaStatus">Verde neon selecionado</span>
+      <span class="pasta-status" id="temaStatus">Cinza brilhante selecionado</span>
       <div style="display:flex; gap:8px"><button class="btn p" id="btnTemaPadrao" type="button">Restaurar padrão</button><button class="btn principal" id="btnSalvarTema" type="button"><i data-lucide="check" class="i"></i> Concluído</button></div>
     </div>
   </div>
@@ -2421,7 +2421,7 @@
   };
   const CHAVE_TEMA_APP = 'estudio.criativo.cortes.tema';
   function aplicarTema(nome, persistir) {
-    const chave = TEMAS_APP[nome] ? nome : 'verde';
+    const chave = TEMAS_APP[nome] ? nome : 'cinza';
     const t = TEMAS_APP[chave];
     const raiz = document.documentElement;
     raiz.style.setProperty('--marca', t.marca); raiz.style.setProperty('--marca2', t.marca2);
@@ -2434,8 +2434,8 @@
     if (persistir !== false) { try { localStorage.setItem(CHAVE_TEMA_APP, chave); } catch (_) {} }
     return chave;
   }
-  let temaAtual = 'verde';
-  try { temaAtual = aplicarTema(localStorage.getItem(CHAVE_TEMA_APP) || 'verde', false); } catch (_) { aplicarTema('verde', false); }
+  let temaAtual = 'cinza';
+  try { temaAtual = aplicarTema(localStorage.getItem(CHAVE_TEMA_APP) || 'cinza', false); } catch (_) { aplicarTema('cinza', false); }
 
   // Chave nova: nada dos ajustes da versao antiga vem junto
   const LEMBRAR = 'estudio.criativo.cortes.v1';
@@ -6002,7 +6002,7 @@
   if ($('btnPersonalizar')) $('btnPersonalizar').addEventListener('click', abrirPersonalizar);
   if ($('btnFecharPersonalizar')) $('btnFecharPersonalizar').addEventListener('click', fecharPersonalizar);
   if ($('btnSalvarTema')) $('btnSalvarTema').addEventListener('click', fecharPersonalizar);
-  if ($('btnTemaPadrao')) $('btnTemaPadrao').addEventListener('click', () => { temaAtual = aplicarTema('verde'); });
+  if ($('btnTemaPadrao')) $('btnTemaPadrao').addEventListener('click', () => { temaAtual = aplicarTema('cinza'); });
   if ($('temaOpcoes')) $('temaOpcoes').addEventListener('click', (e) => {
     const botao = e.target.closest('[data-tema]');
     if (!botao) return;
