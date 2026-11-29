@@ -367,10 +367,11 @@ async function legendarVideoCompleto(video, opcoes, emitir, avisar) {
     emitir(100, 'pronto', 'Arquivo SRT salvo na pasta de saída.');
     return { arquivo: srt, legenda: srt, modo: 'srt', palavras };
   }
-  const destino = path.join(legendas, base + '-legendado.mp4');
-  await media.legendarVideo(video, ass, destino, pastas.trabalho());
-  emitir(100, 'pronto', 'Vídeo completo legendado salvo na pasta de saída.');
-  return { arquivo: destino, legenda: srt, modo: 'embutida', palavras };
+  const preview = opcoes.preview === true;
+  const destino = path.join(legendas, base + (preview ? '-preview-legendado.mp4' : '-legendado.mp4'));
+  await media.legendarVideo(video, ass, destino, pastas.trabalho(), preview ? { duracao: 10 } : null);
+  emitir(100, 'pronto', preview ? 'Preview de 10 segundos atualizado.' : 'Vídeo completo legendado salvo na pasta de saída.');
+  return { arquivo: destino, legenda: srt, modo: 'embutida', palavras, preview };
 }
 
 /**

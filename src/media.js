@@ -923,11 +923,13 @@ async function gerarPrevia(video, segundo, formato, recorte, destino, extra) {
 }
 
 /** Queima uma legenda ASS no vídeo inteiro, sem recortar nem mudar o enquadramento. */
-async function legendarVideo(video, arquivoAss, destino, cwd) {
+async function legendarVideo(video, arquivoAss, destino, cwd, opcoes) {
   const { ffmpeg } = await garantirFfmpeg();
   const nomeAss = path.basename(arquivoAss);
+  const duracao = Number(opcoes && opcoes.duracao);
   const args = [
     '-y', '-i', video,
+    ...(Number.isFinite(duracao) && duracao > 0 ? ['-t', String(duracao)] : []),
     '-vf', 'subtitles=' + nomeAss,
     '-map', '0:v:0', '-map', '0:a?',
     // A legenda completa é reencodada a cada ajuste do editor. O preset

@@ -1566,7 +1566,7 @@
       <div class="pasta-status" id="statusLegendar" style="margin-top:8px">Preparando...</div>
     </div>
     <div class="legendar-acoes" style="justify-content:flex-end"><button class="btn principal" id="btnGerarLegenda" type="button" disabled><i data-lucide="wand-sparkles" class="i"></i> Gerar legenda</button></div>
-    <div class="cartao" id="legendarResultado" hidden style="margin-top:14px"><b><i data-lucide="check-circle-2" class="i" style="color:var(--marca)"></i> Legenda concluída</b><div class="dica" id="legendarResultadoTexto" style="margin-top:7px"></div><a class="btn p" id="btnBaixarLegenda" href="#" download style="display:inline-flex; margin-top:10px"><i data-lucide="download" class="i"></i> Baixar arquivo</a></div>
+    <div class="cartao" id="legendarResultado" hidden style="margin-top:14px"><b><i data-lucide="check-circle-2" class="i" style="color:var(--marca)"></i> Legenda concluída</b><div class="dica" id="legendarResultadoTexto" style="margin-top:7px"></div><button class="btn principal" id="btnExportarLegenda" type="button" style="margin-top:10px"><i data-lucide="download" class="i"></i> Exportar vídeo completo</button><a class="btn p" id="btnBaixarLegenda" href="#" download hidden style="display:inline-flex; margin-top:10px"><i data-lucide="download" class="i"></i> Baixar arquivo</a></div>
   </section>
 
   <!-- ============ AO VIVO ============ -->
@@ -3724,19 +3724,21 @@
     legendarGerando = true;
     semErro(); $('btnGerarLegenda').disabled = true; $('legendarProgresso').hidden = false; $('barraLegendar').style.width = '0%'; $('legendarResultado').hidden = true;
     const modo = document.querySelector('#modoLegendar [aria-pressed="true"]').dataset.legendarModo;
-    const corpo = Object.assign({ video: videoLegendar, modo, modelo: 'small', idioma: $('legendarIdioma').value, tamanho: $('legendarTamanho').value, fonte: $('legendarFonte').value, margemBaixo: $('legendarPosicao').value, corTexto: $('legendarCor').value, corDestaque: $('legendarDestaque').value, palavrasPorBloco: 3 }, pedido || {});
+    const exportacao = !!(pedido && pedido.exportacao);
+    const corpo = Object.assign({ video: videoLegendar, modo, modelo: 'small', idioma: $('legendarIdioma').value, tamanho: $('legendarTamanho').value, fonte: $('legendarFonte').value, margemBaixo: $('legendarPosicao').value, corTexto: $('legendarCor').value, corDestaque: $('legendarDestaque').value, palavrasPorBloco: 3, preview: !exportacao }, pedido || {});
     try {
       const r = await postJson('/api/legendar', corpo);
       if (r.erro) throw new Error(r.erro);
       ouvir(r.id, {
         progresso: (d) => { $('barraLegendar').style.width = Math.max(0, Math.min(100, Number(d.pct) || 0)) + '%'; $('statusLegendar').textContent = d.msg || 'Processando...'; },
-        fim: (d) => { legendarPalavras = d.palavras || legendarPalavras; pintarEditorLegenda(); $('barraLegendar').style.width = '100%'; $('statusLegendar').textContent = 'Concluído'; $('legendarAtualizacaoStatus').textContent = 'Preview atualizado automaticamente'; $('legendarResultadoTexto').textContent = d.modo === 'srt' ? 'O arquivo SRT foi salvo na pasta de saída.' : 'Prévia atualizada com a legenda. Confira antes de baixar.'; $('btnBaixarLegenda').href = d.url; $('btnBaixarLegenda').download = ''; if (d.modo === 'embutida' && d.url) { const previa = $('legendarPreview'); previa.src = d.url + '&t=' + Date.now(); previa.hidden = false; previa.load(); } $('legendarResultado').hidden = false; icones($('legendarResultado')); $('btnGerarLegenda').disabled = false; finalizarAtualizacaoLegenda(); },
+        fim: (d) => { legendarPalavras = d.palavras || legendarPalavras; pintarEditorLegenda(); $('barraLegendar').style.width = '100%'; $('statusLegendar').textContent = 'Concluído'; $('legendarAtualizacaoStatus').textContent = d.preview ? 'Preview de 10 segundos atualizado automaticamente' : 'Vídeo completo exportado'; $('legendarResultadoTexto').textContent = d.modo === 'srt' ? 'O arquivo SRT completo foi salvo na pasta de saída.' : (d.preview ? 'Preview de 10 segundos atualizado. O vídeo completo será gerado ao exportar.' : 'Vídeo completo legendado pronto para baixar.'); $('btnBaixarLegenda').href = d.url; $('btnBaixarLegenda').download = ''; $('btnBaixarLegenda').hidden = d.preview; $('btnExportarLegenda').hidden = !d.preview || d.modo === 'srt'; if (d.modo === 'embutida' && d.url) { const previa = $('legendarPreview'); previa.src = d.url + '&t=' + Date.now(); previa.hidden = false; previa.load(); } $('legendarResultado').hidden = false; icones($('legendarResultado')); $('btnGerarLegenda').disabled = false; finalizarAtualizacaoLegenda(); },
         erro: (m) => { $('btnGerarLegenda').disabled = false; finalizarAtualizacaoLegenda(); erro(m); },
         caiu: () => { $('btnGerarLegenda').disabled = false; finalizarAtualizacaoLegenda(); erro('A conexão com o processamento caiu. Confira a pasta de saída antes de tentar novamente.'); },
       });
     } catch (e) { $('btnGerarLegenda').disabled = false; finalizarAtualizacaoLegenda(); erro(e.message); }
   }
   $('btnGerarLegenda').addEventListener('click', () => rodarLegenda());
+  $('btnExportarLegenda').addEventListener('click', () => { const palavras = palavrasEditadas(); if (palavras.length) rodarLegenda({ palavras, preview: false, exportacao: true }); });
   $('legendarBlocos').addEventListener('input', agendarAtualizacaoLegenda);
   ['legendarFonte', 'legendarPosicao', 'legendarCor', 'legendarDestaque', 'legendarTamanho'].forEach((id) => {
     $(id).addEventListener('input', agendarAtualizacaoLegenda);
