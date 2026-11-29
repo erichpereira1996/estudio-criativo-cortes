@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id), dialog = $('dialogIdentidade');
   const copiar = v => JSON.parse(JSON.stringify(v));
-  let salvo, rascunho, arquivos = {}, arquivosSalvos = {}, upload = null, erroCarga = null, fundoUrl = null, abertura = 0;
+  let salvo, rascunho, arquivos = {}, arquivosSalvos = {}, upload = null, erroCarga = null, fundoUrl = null, abertura = 0, contextoLocal = null, estadoGlobal = null;
   const campos = { x:'idX', y:'idY', tamanho:'idTamanho', opacidade:'idOpacidade', margem:'idMargem' };
   function status(msg, erro = false) { $('idStatus').textContent = msg; $('idStatus').classList.toggle('erro', erro); }
   async function json(url, opcoes) {
@@ -13,6 +13,7 @@
   const pronto = json('/api/identidade?limpa=1').then(r => { salvo = r.config; arquivosSalvos = r.arquivos; restaurar(); }).catch(e => { erroCarga = e; });
   function restaurar() { rascunho = copiar(salvo); arquivos = copiar(arquivosSalvos); pintar(); resumo(); }
   function lerControles() {
+    rascunho.formato = $('idFormato').value;
     rascunho.vinheta.ativa = $('idVinhetaAtiva').checked;
     rascunho.vinheta.posicao = $('idPosicaoVinheta').value;
     rascunho.marca.ativa = $('idMarcaAtiva').checked;
@@ -21,6 +22,9 @@
   }
   function pintar() {
     if (!rascunho) return;
+    $('idFormato').value = rascunho.formato || 'original';
+    const formato = rascunho.formato || 'original';
+    $('idPreview').style.aspectRatio = formato === 'original' ? '9 / 16' : formato.replace(':', ' / ');
     $('idVinhetaAtiva').checked = rascunho.vinheta.ativa;
     $('idPosicaoVinheta').value = rascunho.vinheta.posicao;
     $('idMarcaAtiva').checked = rascunho.marca.ativa;
@@ -58,21 +62,29 @@
   }
   function resumo() {
     if (!salvo) return;
+    if (contextoLocal) return;
     const partes = [];
     if (salvo.vinheta.ativa) partes.push('Vinheta de 2s no ' + (salvo.vinheta.posicao === 'inicio' ? 'início' : 'fim'));
     if (salvo.marca.ativa) partes.push('Marca d’água ativada');
     document.querySelectorAll('[data-identidade-resumo]').forEach(e => e.textContent = partes.join(' · ') || 'Sem vinheta ou marca d’água. Configure quando quiser.');
   }
-  async function abrir() {
+  async function abrir(opcoes) {
     await pronto;
     if (erroCarga) { alert('Não consegui carregar a identidade: ' + erroCarga.message); return; }
-    restaurar(); status('As escolhas valem nesta abertura do app. Salve um preset para reutilizá-las.');
+    contextoLocal = opcoes && opcoes.local ? opcoes : null;
+    if (contextoLocal) {
+      estadoGlobal = { salvo, arquivosSalvos };
+      salvo = copiar(contextoLocal.config || { formato: '9:16', vinheta: { ativa: false, arquivo: null, posicao: 'inicio' }, marca: { ativa: false, arquivo: null, x: 100, y: 100, tamanho: 18, opacidade: 75, margem: 3, naVinheta: false } });
+      arquivosSalvos = copiar(contextoLocal.arquivos || {});
+    } else restaurar();
+    restaurar(); status(contextoLocal ? 'Identidade exclusiva da aba Legendar. Salvar aqui não altera os cortes.' : 'As escolhas valem nesta abertura do app. Salve um preset para reutilizá-las.');
     dialog.showModal();
     atualizarPresets().catch(e => status(e.message, true));
     const token = ++abertura;
     $('idPreviewFundo').hidden = true;
-    $('idPreview').style.aspectRatio = '9 / 16';
-    $('idPreviewNota').textContent = 'Prévia ilustrativa em 9:16. A posição é proporcional ao formato exportado.';
+    const formato = (rascunho && rascunho.formato) || 'original';
+    $('idPreview').style.aspectRatio = formato === 'original' ? '9 / 16' : formato.replace(':', ' / ');
+    $('idPreviewNota').textContent = formato === 'original' ? 'Prévia ilustrativa em 9:16.' : 'Prévia no formato ' + formato + '. A posição é proporcional ao vídeo exportado.';
     const ctx = window.contextoIdentidade && window.contextoIdentidade();
     if (ctx && ctx.video) {
       try {
@@ -91,7 +103,9 @@
   }
   function cancelar() {
     if (upload) { status('Espere o envio terminar para fechar.'); return; }
-    ++abertura; $('idVideoVinheta').pause(); restaurar(); dialog.close();
+    ++abertura; $('idVideoVinheta').pause();
+    if (contextoLocal && estadoGlobal) { salvo = estadoGlobal.salvo; arquivosSalvos = estadoGlobal.arquivosSalvos; contextoLocal = null; estadoGlobal = null; }
+    restaurar(); dialog.close();
   }
   function resetar() {
     if (upload || $('idSalvar').disabled) return;
@@ -125,6 +139,12 @@
     if (erroCarga) throw erroCarga;
     if (upload) throw new Error('Espere o envio da identidade terminar.');
     lerControles();
+    if (contextoLocal) {
+      const config = copiar(rascunho), anexos = copiar(arquivos);
+      if (contextoLocal.onSave) contextoLocal.onSave(config, anexos);
+      contextoLocal = null; estadoGlobal = null; salvo = config; arquivosSalvos = anexos; restaurar();
+      return copiar(salvo);
+    }
     const r = await json('/api/identidade', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rascunho) });
     salvo = r.config; arquivosSalvos = r.arquivos; restaurar();
     window.dispatchEvent(new Event('identidade-salva'));
@@ -162,6 +182,7 @@
   }));
   window.identidadeUI = {
     abrir,
+    abrirLocal: abrir,
     async preparar() { await pronto; if (erroCarga) throw erroCarga; if (upload) throw new Error('Espere o envio da identidade terminar.'); return copiar(salvo); },
   };
   document.querySelectorAll('[data-abrir-identidade]').forEach(b=>b.addEventListener('click',abrir));
@@ -176,14 +197,14 @@
   });
   $('idArquivoVinheta').addEventListener('change',e=>{enviar('vinheta',e.target.files[0]);e.target.value='';});
   $('idArquivoMarca').addEventListener('change',e=>{enviar('marca',e.target.files[0]);e.target.value='';});
-  for(const id of ['idVinhetaAtiva','idPosicaoVinheta','idMarcaAtiva','idNaVinheta',...Object.values(campos)]) $(id).addEventListener('input',()=>{lerControles();pintar();status('Alterações ainda não salvas.');});
+  for(const id of ['idFormato','idVinhetaAtiva','idPosicaoVinheta','idMarcaAtiva','idNaVinheta',...Object.values(campos)]) $(id).addEventListener('input',()=>{lerControles();pintar();status('Alterações ainda não salvas.');});
   dialog.querySelectorAll('[data-id-pos]').forEach(b=>b.addEventListener('click',()=>{[rascunho.marca.x,rascunho.marca.y]=b.dataset.idPos.split(',').map(Number);pintar();status('Alterações ainda não salvas.');}));
   const logo=$('idPreviewLogo');let arraste=null;
   logo.addEventListener('pointerdown',e=>{e.preventDefault();logo.focus();const r=logo.getBoundingClientRect();arraste={x:e.clientX-r.left,y:e.clientY-r.top};logo.setPointerCapture(e.pointerId);});
   logo.addEventListener('pointermove',e=>{if(!arraste)return;const g=geometria(),r=$('idPreview').getBoundingClientRect();const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));rascunho.marca.x=clamp((e.clientX-r.left-arraste.x-g.margem)/Math.max(1,g.livreX)*100);rascunho.marca.y=clamp((e.clientY-r.top-arraste.y-g.margem)/Math.max(1,g.livreY)*100);pintar();status('Alterações ainda não salvas.');});
   for(const e of ['pointerup','pointercancel','lostpointercapture'])logo.addEventListener(e,()=>arraste=null);
   logo.addEventListener('keydown',e=>{const dirs={ArrowLeft:['x',-1],ArrowRight:['x',1],ArrowUp:['y',-1],ArrowDown:['y',1]};if(!dirs[e.key])return;e.preventDefault();const[k,d]=dirs[e.key];rascunho.marca[k]=Math.max(0,Math.min(100,rascunho.marca[k]+d*(e.shiftKey?10:1)));pintar();});
-  $('idPreviewFundo').addEventListener('load',()=>{const i=$('idPreviewFundo');$('idPreview').style.aspectRatio=i.naturalWidth+' / '+i.naturalHeight;preview();});
+  $('idPreviewFundo').addEventListener('load',()=>{const i=$('idPreviewFundo');if (!rascunho || rascunho.formato === 'original') $('idPreview').style.aspectRatio=i.naturalWidth+' / '+i.naturalHeight;preview();});
   new ResizeObserver(preview).observe($('idPreview'));
   $('idVideoVinheta').addEventListener('timeupdate',()=>{const v=$('idVideoVinheta');if(v.currentTime>=2&&!v.paused){v.pause();v.currentTime=0;}});
   json('/api/versao').then(r=>{document.querySelectorAll('[data-versao-app]').forEach(e=>e.textContent=r.rotulo);}).catch(()=>{document.querySelectorAll('[data-versao-app]').forEach(e=>e.textContent='Versão indisponível');});

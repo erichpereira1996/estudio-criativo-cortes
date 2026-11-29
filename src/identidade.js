@@ -11,6 +11,7 @@ const media = require('./media');
 const EXTENSOES = { vinheta: ['.mp4', '.mov', '.webm'], marca: ['.png', '.jpg', '.jpeg', '.webp'] };
 const LIMITES = { vinheta: 100 * 1048576, marca: 10 * 1048576 };
 const PADRAO = {
+  formato: 'original',
   vinheta: { ativa: false, arquivo: null, posicao: 'inicio' },
   marca: { ativa: false, arquivo: null, x: 100, y: 100, tamanho: 18, opacidade: 75, margem: 3, naVinheta: false },
 };
@@ -20,6 +21,7 @@ function idSeguro(id) { return typeof id === 'string' && /^[a-f0-9]{64}\.(mp4|mo
 function normalizar(cfg) {
   const v = (cfg && cfg.vinheta) || {}, m = (cfg && cfg.marca) || {};
   return {
+    formato: ['original', '9:16', '1:1', '16:9', '3:4'].includes(cfg && cfg.formato) ? cfg.formato : 'original',
     vinheta: { ativa: v.ativa === true, arquivo: idSeguro(v.arquivo), posicao: v.posicao === 'fim' ? 'fim' : 'inicio' },
     marca: { ativa: m.ativa === true, arquivo: idSeguro(m.arquivo), x: numero(m.x, 100, 0, 100), y: numero(m.y, 100, 0, 100),
       tamanho: numero(m.tamanho, 18, 5, 45), opacidade: numero(m.opacidade, 75, 10, 100), margem: numero(m.margem, 3, 0, 10), naVinheta: m.naVinheta === true },
@@ -116,17 +118,23 @@ function geometria(largura, altura, imagem, marca) {
 /** Uma finalização sobre o conteúdo já legendado. Nunca recebe um clipe já finalizado. */
 async function aplicar(video, config, qualidade, aoProgredir) {
   const cfg = validar(config);
-  if (!cfg.vinheta.ativa && !cfg.marca.ativa) return { extra: 0, deslocamento: 0 };
+  if (!cfg.vinheta.ativa && !cfg.marca.ativa && cfg.formato === 'original') return { extra: 0, deslocamento: 0 };
   const { ffmpeg } = await media.garantirFfmpeg();
   const info = await media.inspecionar(video);
-  const largura = Math.ceil(info.largura / 2) * 2, altura = Math.ceil(info.altura / 2) * 2;
+  const dimensoes = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080], '3:4': [1080, 1440] };
+  const alvo = dimensoes[cfg.formato];
+  const largura = alvo ? alvo[0] : Math.ceil(info.largura / 2) * 2;
+  const altura = alvo ? alvo[1] : Math.ceil(info.altura / 2) * 2;
   const fps = Math.max(1, Math.min(120, info.fps || 30));
   const dur = info.duracao, extra = cfg.vinheta.ativa ? 2 : 0;
   const args = ['-y', '-i', video], filtros = [];
   let entradaMarca = 1;
   if (cfg.vinheta.ativa) { args.push('-i', caminho(cfg.vinheta.arquivo)); entradaMarca++; }
   if (cfg.marca.ativa) args.push('-loop', '1', '-f', 'image2', '-i', caminho(cfg.marca.arquivo));
-  filtros.push('[0:v]scale=' + largura + ':' + altura + ',setsar=1,fps=' + fps + ',format=yuv420p,setpts=PTS-STARTPTS[conteudo]');
+  const transformacao = alvo
+    ? 'scale=' + largura + ':' + altura + ':force_original_aspect_ratio=increase,crop=' + largura + ':' + altura + ',setsar=1'
+    : 'scale=' + largura + ':' + altura + ',setsar=1';
+  filtros.push('[0:v]' + transformacao + ',fps=' + fps + ',format=yuv420p,setpts=PTS-STARTPTS[conteudo]');
   let v = '[conteudo]', a = '0:a?';
   function overlay(entrada) {
     const g = geometria(largura, altura, asset(cfg.marca.arquivo), cfg.marca);

@@ -1537,6 +1537,11 @@
       </div>
       <video id="legendarPreview" class="legendar-preview" controls hidden></video>
     </div>
+    <div class="cartao">
+      <label class="rot"><i data-lucide="stamp" class="i"></i> Identidade deste vídeo</label>
+      <p class="dica">Configure vinheta, marca d’água e orientação somente para esta exportação. A identidade dos cortes não será alterada.</p>
+      <div class="legendar-acoes"><button class="btn" id="btnIdentidadeLegendar" type="button"><i data-lucide="settings-2" class="i"></i> Configurar identidade</button><span class="pasta-status" id="legendarIdentidadeResumo">Sem identidade configurada</span></div>
+    </div>
     <div class="cartao" id="legendarEditor" hidden>
       <label class="rot"><i data-lucide="pencil-line" class="i"></i> Revisar e personalizar legenda</label>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
@@ -2432,7 +2437,7 @@
 
   // Chave nova: nada dos ajustes da versao antiga vem junto
   const LEMBRAR = 'estudio.criativo.cortes.v1';
-  let arquivo = null, duracaoVideo = 0, pastaSaida = null, videoLegendar = null, legendarPalavras = [];
+  let arquivo = null, duracaoVideo = 0, pastaSaida = null, videoLegendar = null, legendarPalavras = [], identidadeLegendar = { formato: '9:16', vinheta: { ativa: false, arquivo: null, posicao: 'inicio' }, marca: { ativa: false, arquivo: null, x: 100, y: 100, tamanho: 18, opacidade: 75, margem: 3, naVinheta: false } }, arquivosIdentidadeLegendar = {};
   let projetoAtual = null, processandoAgora = false;
   let trechoFluxo = null; // { inicio, fim, modo } marcado antes de gerar, so vale pro video escolhido
   let telaAtual = 1, formato = 'split', alvoAtual = 'topo';
@@ -3655,6 +3660,22 @@
 
   // ------------------------------------------------------------ legendar vídeo inteiro
   $('btnEscolherLegendar').addEventListener('click', () => $('arquivoLegendar').click());
+  function resumoIdentidadeLegendar(config) {
+    const partes = [];
+    if (config.formato && config.formato !== 'original') partes.push(config.formato);
+    if (config.vinheta && config.vinheta.ativa) partes.push('vinheta');
+    if (config.marca && config.marca.ativa) partes.push('marca d’água');
+    $('legendarIdentidadeResumo').textContent = partes.length ? partes.join(' · ') : 'Sem identidade configurada';
+  }
+  $('btnIdentidadeLegendar').addEventListener('click', () => {
+    window.identidadeUI.abrirLocal({
+      local: true,
+      config: identidadeLegendar,
+      arquivos: arquivosIdentidadeLegendar,
+      onSave: (config, arquivos) => { identidadeLegendar = config; arquivosIdentidadeLegendar = arquivos; resumoIdentidadeLegendar(config); },
+    });
+  });
+  resumoIdentidadeLegendar(identidadeLegendar);
   $('arquivoLegendar').addEventListener('change', () => {
     const f = $('arquivoLegendar').files[0];
     if (!f) return;
@@ -3725,7 +3746,7 @@
     semErro(); $('btnGerarLegenda').disabled = true; $('legendarProgresso').hidden = false; $('barraLegendar').style.width = '0%'; $('legendarResultado').hidden = true;
     const modo = document.querySelector('#modoLegendar [aria-pressed="true"]').dataset.legendarModo;
     const exportacao = !!(pedido && pedido.exportacao);
-    const corpo = Object.assign({ video: videoLegendar, modo, modelo: 'small', idioma: $('legendarIdioma').value, tamanho: $('legendarTamanho').value, fonte: $('legendarFonte').value, margemBaixo: $('legendarPosicao').value, corTexto: $('legendarCor').value, corDestaque: $('legendarDestaque').value, palavrasPorBloco: 3, preview: !exportacao }, pedido || {});
+    const corpo = Object.assign({ video: videoLegendar, modo, modelo: 'small', idioma: $('legendarIdioma').value, tamanho: $('legendarTamanho').value, fonte: $('legendarFonte').value, margemBaixo: $('legendarPosicao').value, corTexto: $('legendarCor').value, corDestaque: $('legendarDestaque').value, palavrasPorBloco: 3, preview: !exportacao, identidade: identidadeLegendar }, pedido || {});
     try {
       const r = await postJson('/api/legendar', corpo);
       if (r.erro) throw new Error(r.erro);
@@ -6015,6 +6036,11 @@
         <div class="id-linha"><button type="button" class="btn" id="idPresetCarregar">Carregar</button><button type="button" class="btn" id="idPresetExcluir">Excluir</button></div>
         <label for="idPresetNome">Nome do novo preset</label><input id="idPresetNome" type="text" maxlength="80" placeholder="Ex.: Minha marca para Reels">
         <button type="button" class="btn" id="idPresetSalvar">Salvar como preset</button>
+      </fieldset>
+      <fieldset><legend>Orientação do vídeo</legend>
+        <label for="idFormato">Formato de saída</label>
+        <select id="idFormato"><option value="original">Manter original</option><option value="9:16">9:16 · Vertical</option><option value="1:1">1:1 · Quadrado</option><option value="16:9">16:9 · Horizontal</option><option value="3:4">3:4 · Retrato</option></select>
+        <p class="id-ajuda">O vídeo é enquadrado no formato escolhido. Esta opção pode ser usada de forma independente na aba Legendar.</p>
       </fieldset>
       <fieldset><legend>Vinheta · 2 segundos</legend>
         <label class="marcar"><input type="checkbox" id="idVinhetaAtiva"><span>Incluir uma vinheta em cada corte</span></label>

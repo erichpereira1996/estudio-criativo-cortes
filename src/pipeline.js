@@ -370,6 +370,10 @@ async function legendarVideoCompleto(video, opcoes, emitir, avisar) {
   const preview = opcoes.preview === true;
   const destino = path.join(legendas, base + (preview ? '-preview-legendado.mp4' : '-legendado.mp4'));
   await media.legendarVideo(video, ass, destino, pastas.trabalho(), preview ? { duracao: 10 } : null);
+  if (opcoes.identidade && typeof opcoes.identidade === 'object') {
+    const configIdentidade = identidade.validar(opcoes.identidade);
+    await identidade.aplicar(destino, configIdentidade, 'rapida', frac => emitir(90 + frac * 10, 'identidade', 'Aplicando identidade ao vídeo...'));
+  }
   emitir(100, 'pronto', preview ? 'Preview de 10 segundos atualizado.' : 'Vídeo completo legendado salvo na pasta de saída.');
   return { arquivo: destino, legenda: srt, modo: 'embutida', palavras, preview };
 }

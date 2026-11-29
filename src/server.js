@@ -845,6 +845,7 @@ const servidor = http.createServer(async (req, res) => {
         fonte: corpo.fonte, corTexto: corpo.corTexto, corDestaque: corpo.corDestaque,
         palavrasPorBloco: Number(corpo.palavrasPorBloco) || 3, palavras: Array.isArray(corpo.palavras) ? corpo.palavras : null,
         preview: modo === 'embutida' ? corpo.preview !== false : false,
+        identidade: corpo.identidade && typeof corpo.identidade === 'object' ? corpo.identidade : null,
       }, (pct, etapa, msg) => emitir(id, { tipo: 'progresso', pct, etapa, msg }),
       (ev) => emitir(id, ev))
         .then((pronto) => emitir(id, { tipo: 'fim', arquivo: pronto.arquivo, legenda: pronto.legenda, modo: pronto.modo, palavras: pronto.palavras, preview: pronto.preview === true, url: '/arquivo?p=' + encodeURIComponent(pronto.arquivo) }))
