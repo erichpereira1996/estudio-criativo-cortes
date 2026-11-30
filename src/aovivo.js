@@ -1048,7 +1048,7 @@ class SessaoAoVivo {
     };
     // trava os pedacos que vao ser usados (com margem pro ajuste de pausa), pro buffer nao apagar
     this.travar({ inicio: Math.max(0, this.pendente.inicio - 3), fim: this.pendente.fim + 3 }, 1);
-    this.emitir({ tipo: 'gatilho', origem: 'auto', motivos, nivel: nivel.nivel, emSegundos: Math.max(0, Math.round(this.pendente.fim + 1.5 - this.total)) });
+    this.emitir({ tipo: 'gatilho', origem: 'auto', motivos, nivel: nivel.nivel, confianca: nivel.nivel, emSegundos: Math.max(0, Math.round(this.pendente.fim + 1.5 - this.total)) });
   }
 
   /**

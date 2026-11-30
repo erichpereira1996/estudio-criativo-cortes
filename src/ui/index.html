@@ -1672,6 +1672,7 @@
         <div class="av-canal"><b id="avCanal">–</b><span id="avTitulo"></span></div>
         <div class="av-num"><span id="avTempo">0:00</span><small>gravando</small></div>
         <div class="av-num"><span id="avQtd">0</span><small>clipes</small></div>
+        <div class="av-num"><span id="avBuffer">0:00</span><small>buffer</small></div>
         <button class="btn p" id="btnAvReconectar" type="button" title="Reconectar à live caso a conexão caia"><i data-lucide="refresh-cw" class="i"></i> Reconectar</button>
         <button class="btn p" id="btnAvPasta"><i data-lucide="folder-open" class="i"></i> Pasta</button>
         <button class="btn p" id="btnAvParar"><i data-lucide="square" class="i"></i> Parar</button>
@@ -4065,7 +4066,8 @@
       else if (d.tipo === 'gatilho') {
         logAv(d.origem === 'manual' ? 'Clipando os últimos segundos...'
           : 'Lance detectado (' + d.motivos.map((m) => m.fator).join(' + ') + ')' +
-            (d.emSegundos ? ': esperando ' + d.emSegundos + 's da reação pra cortar.' : ': cortando.'), true);
+            (d.emSegundos ? ': esperando ' + d.emSegundos + 's da reação pra cortar.' : ': cortando.') +
+            (d.confianca != null ? ' Confiança: ' + d.confianca + '%' : ''), true);
       } else if (d.tipo === 'renderizando') {
         if (!document.getElementById('fz-' + d.numero)) {
           const div = document.createElement('div');
@@ -4120,6 +4122,8 @@
     if (d.desde) av.desde = d.desde;
     if (d.pasta) av.pasta = d.pasta;
     if (d.quantidade != null) $('avQtd').textContent = d.quantidade;
+    if (d.buffer != null) $('avBuffer').textContent = hmsAv(d.buffer);
+    if ($('avStatusMotorTxt') && d.viaYtDlp != null) $('avStatusMotorTxt').textContent = d.viaYtDlp ? 'Captura via yt-dlp ativa' : 'Captura HLS direta ativa';
     pintarFila(d);
     const parado = d.estado === 'parado' || d.estado === 'encerrada';
     const reconectando = d.estado === 'reconectando';
