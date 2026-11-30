@@ -376,6 +376,9 @@ class SessaoAoVivo {
     this.duracao = limitar(Number(o.duracao) || 30, 10, 120);
     this.auto = o.auto !== false;
     this.sensibilidade = LIMIAR[o.sensibilidade] ? o.sensibilidade : 'media';
+    this.maxAutomaticosHora = Math.max(0, Math.min(120, Number(o.maxAutomaticosHora) || 0));
+    this.autoRecentes = [];
+    this.ultimoAvisoLimite = 0;
     this.bufferMin = limitar(Number(o.bufferMin) || 20, 3, 120);
     this.salvarOriginal = o.salvarOriginal !== false;
     this.sugerirTitulo = o.sugerirTitulo !== false;
@@ -464,6 +467,7 @@ class SessaoAoVivo {
       desde: this.inicio,
       auto: this.auto,
       sensibilidade: this.sensibilidade,
+      maxAutomaticosHora: this.maxAutomaticosHora,
       duracao: this.duracao,
       formato: this.formato,
       pasta: this.pasta || null,
@@ -937,7 +941,13 @@ class SessaoAoVivo {
     const nivel = this.medirNivel();
     if (nivel) {
       this.emitir(Object.assign({ tipo: 'nivel' }, nivel, { gravado: Math.round(this.total) }));
-      if (this.clipando && this.auto && !this.pendente && nivel.nivel >= LIMIAR[this.sensibilidade] &&
+      this.autoRecentes = this.autoRecentes.filter((t) => Date.now() - t < 3600000);
+      const limiteAtingido = this.maxAutomaticosHora > 0 && this.autoRecentes.length >= this.maxAutomaticosHora;
+      if (limiteAtingido && Date.now() - this.ultimoAvisoLimite > 60000) {
+        this.ultimoAvisoLimite = Date.now();
+        this.emitir({ tipo: 'aviso', msg: 'Limite de ' + this.maxAutomaticosHora + ' cortes automáticos por hora atingido. Clipes manuais continuam disponíveis.' });
+      }
+      if (this.clipando && this.auto && !limiteAtingido && !this.pendente && nivel.nivel >= LIMIAR[this.sensibilidade] &&
         this.agora() - this.ultimoGatilho > Math.max(26, this.duracao * 0.8)) {
         this.disparar(nivel);
       }
@@ -1019,6 +1029,7 @@ class SessaoAoVivo {
     if (nivel.notaChat > 0) motivos.push({ fator: 'Chat explodiu (' + nivel.razaoChat + 'x o normal)', pontos: Math.round(nivel.notaChat * 50) });
     if (nivel.notaAudio > 0) motivos.push({ fator: 'Pico de volume (+' + nivel.deltaDb + ' dB)', pontos: Math.round(nivel.notaAudio * 50) });
     this.ultimoGatilho = t;
+    this.autoRecentes.push(Date.now());
     this.pendente = {
       origem: 'auto',
       pico: t,
@@ -1397,6 +1408,7 @@ class SessaoAoVivo {
     if (o.identidade !== undefined) this.identidade = identidade.validar(o.identidade);
     if (o.auto != null) this.auto = !!o.auto;
     if (LIMIAR[o.sensibilidade]) this.sensibilidade = o.sensibilidade;
+    if (o.maxAutomaticosHora != null) this.maxAutomaticosHora = Math.max(0, Math.min(120, Number(o.maxAutomaticosHora) || 0));
     if (o.duracao) this.duracao = limitar(Number(o.duracao) || 30, 10, 120);
     if (['split', 'vertical', 'foco', 'blur', 'original'].includes(o.formato)) this.formato = o.formato;
     if (o.recorte) this.recorte = o.recorte;

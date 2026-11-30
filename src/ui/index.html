@@ -1644,6 +1644,11 @@
             <button class="chip" data-av-sens="media" aria-pressed="false">Equilibrado</button>
             <button class="chip" data-av-sens="alta" aria-pressed="false">Tudo que mexer</button>
           </div>
+          <label class="rot" for="avLimiteAuto" style="margin:14px 0 0 27px">Limite de cortes automáticos por hora</label>
+          <select class="campo" id="avLimiteAuto" style="margin-left:27px; width:calc(100% - 27px)">
+            <option value="0">Sem limite</option><option value="3">3 cortes por hora</option><option value="6">6 cortes por hora</option><option value="10">10 cortes por hora</option><option value="20">20 cortes por hora</option>
+          </select>
+          <div class="dica" style="margin:6px 0 0 27px">O limite vale somente para a detecção automática. O botão CLIPAR continua funcionando.</div>
         </div>
       </div>
 
@@ -2466,7 +2471,7 @@
     audio: Object.assign({}, AUDIO_PADRAO),
     visual: Object.assign({}, VISUAL_PADRAO),
     // ao vivo: formato, webcam e o jeito de clipar
-    av: { formato: 'split', canto: 'se', tamanho: 'media', duracao: 30, auto: true, sens: 'media', clipDur: 30 },
+    av: { formato: 'split', canto: 'se', tamanho: 'media', duracao: 30, auto: true, sens: 'media', clipDur: 30, maxAutoHora: 0 },
   };
 
   // o que ele ajustou fica salvo - remarcar a webcam todo dia era um saco
@@ -2476,7 +2481,7 @@
       const rec = Object.assign(cfg.recorte, salvo.recorte || {});
       Object.assign(cfg, salvo);
       cfg.recorte = rec;
-      cfg.av = Object.assign({ formato: 'split', canto: 'se', tamanho: 'media', duracao: 30, auto: true, sens: 'media', clipDur: 30 }, salvo.av || {});
+      cfg.av = Object.assign({ formato: 'split', canto: 'se', tamanho: 'media', duracao: 30, auto: true, sens: 'media', clipDur: 30, maxAutoHora: 0 }, salvo.av || {});
       // Áudio, música e efeitos são escolhas do vídeo atual, não preferências globais.
       cfg.audio = Object.assign({}, AUDIO_PADRAO);
       cfg.visual = Object.assign({}, VISUAL_PADRAO);
@@ -3841,6 +3846,8 @@
   grupoAv('#avDuracoes', 'data-av-dur', 'duracao', Number, ajustarAoVivo);
   grupoAv('#avSens', 'data-av-sens', 'sens', null, ajustarAoVivo);
   grupoAv('#avClipDur', 'data-av-clip', 'clipDur', Number);
+  $('avLimiteAuto').value = String(cfg.av.maxAutoHora || 0);
+  $('avLimiteAuto').addEventListener('change', () => { cfg.av.maxAutoHora = Number($('avLimiteAuto').value) || 0; guardar(); ajustarAoVivo(); });
 
   [$('avAuto'), $('avAuto2')].forEach((el) => {
     el.checked = cfg.av.auto !== false;
@@ -3863,6 +3870,7 @@
       try { identidade = await window.identidadeUI.preparar(); } catch (e) { return erro(e.message); }
       postJson('/api/aovivo/ajustar', {
         identidade, auto: cfg.av.auto, sensibilidade: cfg.av.sens, duracao: cfg.av.duracao,
+        maxAutomaticosHora: cfg.av.maxAutoHora,
         formato: cfg.av.formato, recorte: recorteAoVivo(), textoFixo: textoAtual(),
       }).then(atualizarPreviaAoVivo).catch(() => {});
     }, 250);
@@ -3886,6 +3894,7 @@
       const r = await postJson('/api/aovivo/iniciar', {
         url, identidade, formato: cfg.av.formato, recorte: recorteAoVivo(), duracao: cfg.av.duracao,
         auto: cfg.av.auto !== false, sensibilidade: cfg.av.sens, idioma: 'pt',
+        maxAutomaticosHora: cfg.av.maxAutoHora,
         lerChat: cfg.av.lerChat !== false, textoFixo: textoAtual(), preparar: true,
       });
       {}
