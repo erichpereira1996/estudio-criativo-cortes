@@ -468,6 +468,8 @@ class SessaoAoVivo {
       formato: this.formato,
       pasta: this.pasta || null,
       quantidade: this.clipes.length,
+      fila: this.fila.length,
+      renderizando: this.renderizando,
       clipando: this.clipando,
       textoFixo: this.textoFixo,
       // o pedaco mais novo: e dele que sai a imagem pra marcar webcam e foco
@@ -1100,6 +1102,7 @@ class SessaoAoVivo {
 
   enfileirar(pedido, naFrente) {
     if (naFrente) this.fila.unshift(pedido); else this.fila.push(pedido);
+    this.emitir(Object.assign({ tipo: 'fila' }, this.resumo()));
     this.proximoRender();
   }
 
@@ -1107,6 +1110,7 @@ class SessaoAoVivo {
     if (this.renderizando || !this.fila.length) return;
     this.renderizando = true;
     const pedido = this.fila.shift();
+    this.emitir(Object.assign({ tipo: 'fila' }, this.resumo()));
     try {
       await this.renderizar(pedido);
     } catch (e) {
@@ -1114,6 +1118,7 @@ class SessaoAoVivo {
     } finally {
       this.travar(pedido.origem === 'auto' ? { inicio: Math.max(0, pedido.inicio - 3), fim: pedido.fim + 3 } : pedido, -1);
       this.renderizando = false;
+      this.emitir(Object.assign({ tipo: 'fila' }, this.resumo()));
       this.proximoRender();
     }
   }

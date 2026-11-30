@@ -1687,6 +1687,10 @@
 
         </div>
       </div>
+      <div class="cartao" id="avBarraFila" style="margin-bottom:14px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap">
+        <div style="display:flex; align-items:center; gap:9px; font-size:var(--t5)"><i data-lucide="list-video" class="i" style="color:var(--marca)"></i><span id="avFilaTxt">Nenhum clipe na fila</span></div>
+        <span class="pasta-status" id="avFilaDetalhe">Processador livre</span>
+      </div>
 
       <div class="av-grade">
         <div>
@@ -4055,6 +4059,8 @@
           $('avClipes').prepend(div);
           icones(div);
         }
+      } else if (d.tipo === 'fila') {
+        pintarFila(d);
       } else if (d.tipo === 'clipe' || d.tipo === 'clipe-atualizado') {
         mostrarClipeAoVivo(d.clipe, d.tipo === 'clipe' && !d.antigo);
       } else if (d.tipo === 'aviso') logAv(d.msg);
@@ -4097,6 +4103,7 @@
     if (d.desde) av.desde = d.desde;
     if (d.pasta) av.pasta = d.pasta;
     if (d.quantidade != null) $('avQtd').textContent = d.quantidade;
+    pintarFila(d);
     const parado = d.estado === 'parado' || d.estado === 'encerrada';
     const reconectando = d.estado === 'reconectando';
     $('avStatus').classList.toggle('parado', parado);
@@ -4129,6 +4136,13 @@
       $('btnAvParar').innerHTML = '<i data-lucide="radio" class="i"></i> Clipar outra live';
       icones($('btnAvParar'));
     }
+  }
+
+  function pintarFila(d) {
+    if (!d || !$('avFilaTxt')) return;
+    const fila = Number(d.fila) || 0;
+    $('avFilaTxt').textContent = fila ? (fila === 1 ? '1 clipe aguardando processamento' : fila + ' clipes aguardando processamento') : 'Nenhum clipe na fila';
+    $('avFilaDetalhe').textContent = d.renderizando ? 'Processando um clipe agora' : 'Processador livre';
   }
 
   function pintarNivel(d) {
