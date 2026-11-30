@@ -377,6 +377,7 @@ class SessaoAoVivo {
     this.auto = o.auto !== false;
     this.sensibilidade = LIMIAR[o.sensibilidade] ? o.sensibilidade : 'media';
     this.maxAutomaticosHora = Math.max(0, Math.min(120, Number(o.maxAutomaticosHora) || 0));
+    this.palavrasChave = String(o.palavrasChave || '').split(',').map((p) => p.trim().toLocaleLowerCase()).filter((p, i, a) => p.length >= 2 && a.indexOf(p) === i).slice(0, 30);
     this.autoRecentes = [];
     this.ultimoAvisoLimite = 0;
     this.bufferMin = limitar(Number(o.bufferMin) || 20, 3, 120);
@@ -468,6 +469,7 @@ class SessaoAoVivo {
       auto: this.auto,
       sensibilidade: this.sensibilidade,
       maxAutomaticosHora: this.maxAutomaticosHora,
+      palavrasChave: this.palavrasChave,
       duracao: this.duracao,
       formato: this.formato,
       pasta: this.pasta || null,
@@ -902,7 +904,13 @@ class SessaoAoVivo {
 
   ligarChat() {
     if (!this.lerChat) return;
-    const aoMsg = (texto) => this.chat.push({ w: Date.now(), peso: HYPE.test(texto) ? 2 : 1 });
+    const aoMsg = (texto) => {
+      const agora = Date.now();
+      const baixo = String(texto || '').toLocaleLowerCase();
+      const encontrou = this.palavrasChave.filter((palavra) => baixo.includes(palavra));
+      if (encontrou.length) this.emitir({ tipo: 'palavra-chave', palavras: encontrou, texto: String(texto).slice(0, 120) });
+      this.chat.push({ w: agora, peso: encontrou.length ? 3 : (HYPE.test(texto) ? 2 : 1), palavras: encontrou });
+    };
     const aoStatus = (s) => {
       if (s === this.chatStatus) return;
       this.chatStatus = s;
@@ -1409,6 +1417,7 @@ class SessaoAoVivo {
     if (o.auto != null) this.auto = !!o.auto;
     if (LIMIAR[o.sensibilidade]) this.sensibilidade = o.sensibilidade;
     if (o.maxAutomaticosHora != null) this.maxAutomaticosHora = Math.max(0, Math.min(120, Number(o.maxAutomaticosHora) || 0));
+    if (o.palavrasChave != null) this.palavrasChave = String(o.palavrasChave || '').split(',').map((p) => p.trim().toLocaleLowerCase()).filter((p, i, a) => p.length >= 2 && a.indexOf(p) === i).slice(0, 30);
     if (o.duracao) this.duracao = limitar(Number(o.duracao) || 30, 10, 120);
     if (['split', 'vertical', 'foco', 'blur', 'original'].includes(o.formato)) this.formato = o.formato;
     if (o.recorte) this.recorte = o.recorte;

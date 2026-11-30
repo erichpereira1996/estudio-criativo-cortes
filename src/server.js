@@ -610,6 +610,7 @@ const servidor = http.createServer(async (req, res) => {
         auto: ant.auto,
         sensibilidade: ant.sensibilidade,
         maxAutomaticosHora: ant.maxAutomaticosHora,
+        palavrasChave: ant.palavrasChave,
         idioma: ant.idioma,
         lerChat: ant.lerChat,
         textoFixo: ant.textoFixo,
