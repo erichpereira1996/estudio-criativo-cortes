@@ -399,7 +399,7 @@ class SessaoAoVivo {
     this.id = Date.now().toString(36);
     this.dir = path.join(pastas.aoVivo(), this.id);
     this.estado = 'conectando';
-    this.chatStatus = o.lerChat === false ? 'desligado' : (this.plataforma === 'youtube' ? 'sem chat' : 'conectando');
+    this.chatStatus = o.lerChat === false ? 'desligado' : (this.plataforma === 'youtube' ? 'youtube_sem_api' : 'conectando');
     this.titulo = null;
     this.inicio = Date.now();
 
@@ -921,7 +921,11 @@ class SessaoAoVivo {
     };
     if (this.plataforma === 'twitch' && this.canal) this.fecharChat = chatTwitch(this.canal, aoMsg, aoStatus);
     else if (this.plataforma === 'kick' && this.canal) this.fecharChat = chatKick(this.canal, this.salaChat, aoMsg, aoStatus);
-    else this.chatStatus = 'sem chat';
+    else if (this.plataforma === 'youtube') {
+      this.chatStatus = 'youtube_sem_api';
+      this.emitir({ tipo: 'aviso', msg: 'Chat do YouTube não conectado: esta versão não usa a API do YouTube. A detecção automática continua funcionando pelo volume.' });
+      this.emitir(Object.assign({ tipo: 'estado' }, this.resumo()));
+    } else this.chatStatus = 'sem chat';
   }
 
   /** "Agora" na linha do tempo da gravacao. */

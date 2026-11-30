@@ -4147,7 +4147,7 @@
     if (d.chat) av.chat = d.chat;
     if (d.chat === 'conectado' && /.../.test($('avChat').textContent)) $('avChat').textContent = 'lendo...';
     if (d.chat && d.chat !== 'conectado') {
-      $('avChat').textContent = { conectando: 'conectando...', reconectando: 'reconectando...', 'sem chat': 'não disponível', desligado: 'desligado' }[d.chat] || d.chat;
+      $('avChat').textContent = { conectando: 'conectando...', reconectando: 'reconectando...', 'sem chat': 'não disponível', youtube_sem_api: 'YouTube sem API', desligado: 'desligado' }[d.chat] || d.chat;
     }
     {}
     if (d.msg) logAv(d.msg);
