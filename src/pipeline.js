@@ -700,8 +700,8 @@ async function gerarClipes(cortes, ctx) {
 
     const p0 = 68 + (i / cortes.length) * 30;
     const p1 = 68 + ((i + 1) / cortes.length) * 30;
-    const rotuloEtapa = 'clipe ' + (i + 1) + ' de ' + cortes.length;
-    ctx.emitir(p0, 'cortando', 'Gerando o ' + rotuloEtapa + '...');
+    const rotuloEtapa = String(c.titulo || '').trim() || 'Novo momento';
+    ctx.emitir(p0, 'cortando', 'Gerando "' + rotuloEtapa + '"...');
 
     const pronto = await renderizarClipe({
       video: ctx.video,
@@ -1046,7 +1046,8 @@ async function refazerClipe(pedido, avisar) {
     throw new Error('O video original saiu do lugar: ' + fonte.video);
   }
 
-  emitir(4, 'Preparando o clipe ' + antigo.numero + '...');
+  const nomeAntigo = String(antigo.titulo || '').trim() || 'Novo momento';
+  emitir(4, 'Preparando "' + nomeAntigo + '"...');
   await media.garantirFfmpeg();
 
   // Onde o clipe comeca e termina agora. O minimo e 3s porque abaixo disso
@@ -1115,7 +1116,7 @@ async function refazerClipe(pedido, avisar) {
     vertical: (antigo.fonte && antigo.formatoUsado ? antigo.formatoUsado : (sessao.opcoes || {}).formato) !== 'original',
     avisar: avisar,
     aoProgredir: (frac, msg) => emitir(8 + frac * 88, msg),
-    rotulo: 'clipe ' + antigo.numero,
+    rotulo: nomeAntigo,
   }, corte);
 
   // Guarda o clipe novo no lugar do antigo, pra um proximo ajuste partir daqui
@@ -1123,7 +1124,7 @@ async function refazerClipe(pedido, avisar) {
   gravarSessao(pedido.pasta, sessao);
   regravarRelatorio(pedido.pasta, sessao);
 
-  emitir(100, 'Clipe ' + pronto.numero + ' refeito.');
+  emitir(100, (pronto.titulo || nomeAntigo) + ' refeito.');
   avisar({ tipo: 'clipe-refeito', clipe: pronto });
   return pronto;
 }

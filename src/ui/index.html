@@ -4073,7 +4073,7 @@
           const div = document.createElement('div');
           div.className = 'clipe fazendo';
           div.id = 'fz-' + d.numero;
-          div.innerHTML = '<div><i data-lucide="loader-circle" class="i" style="font-size:22px"></i><br>Gerando o clipe ' + d.numero + '...</div>';
+          div.innerHTML = '<div><i data-lucide="loader-circle" class="i" style="font-size:22px"></i><br>Gerando novo momento...</div>';
           tirarVazio();
           $('avClipes').prepend(div);
           icones(div);
@@ -4112,7 +4112,7 @@
       card.classList.add('novo');
       tocarAviso();
       piscarTitulo();
-      logAv('Clipe ' + c.numero + ' pronto (' + c.duracao + 's, ficou pronto em ' + c.segundosPraFicarPronto + 's).', true);
+      logAv((c.titulo || 'Novo momento') + ' · pronto (' + c.duracao + 's, ficou pronto em ' + c.segundosPraFicarPronto + 's).', true);
     }
   }
 
@@ -4514,7 +4514,7 @@
           (c.origem ? '<span class="selo vivo"><i data-lucide="' + (c.origem === 'manual' ? 'hand' : 'zap') + '" class="i"></i> ' +
             (c.origem === 'manual' ? 'Você clipou' : 'Automático') + '</span>' : '') +
         '</div>' +
-        '<div class="clipe-gancho">' + esc(c.titulo) + '</div>' +
+        '<div class="clipe-gancho">' + esc(c.titulo || 'Novo momento') + '</div>' +
         '<div class="clipe-meta"><i data-lucide="clock" class="i"></i><span class="tempos">' +
           c.inicioTexto + ' → ' + c.fimTexto + ' · ' + Math.round((c.duracaoFinal || c.duracao) * 10) / 10 + 's · ' + c.tamanhoMb + ' MB</span></div>' +
         (c.observacao ? '<div class="clipe-meta" style="color:var(--azul)"><i data-lucide="info" class="i"></i><span>' + esc(c.observacao) + '</span></div>' : '') +
@@ -5034,7 +5034,7 @@
     ed.janIni = Math.max(0, ed.base.inicio - folga);
     ed.janFim = Math.min(fimDoVideo(), ed.base.fim + folga);
 
-    $('edTitulo').textContent = 'Clipe ' + c.numero + ' · ' + c.titulo;
+    $('edTitulo').textContent = c.titulo || 'Editar momento';
     $('edGancho').value = ed.base.gancho;
     statusEditor(ed.rodando ? 'Tem outro clipe sendo refeito — espere ele terminar pra refazer este.' : '', '');
     abrirModal();
@@ -5243,10 +5243,11 @@
       .map((o) => {
         const de = Math.max(0, noTrilho(o.inicio));
         const ate = Math.min(100, noTrilho(o.inicio + o.duracao));
-        // vendo o video inteiro as barras ficam finas: o nome so cabe nas largas
-        const rotulo = ate - de > 7 ? 'clipe ' + o.numero : (ate - de > 2.5 ? String(o.numero) : '');
+        // vendo o video inteiro as barras ficam finas: o titulo so cabe nas largas
+        const nome = String(o.titulo || '').trim() || 'Novo momento';
+        const rotulo = ate - de > 7 ? nome : (ate - de > 2.5 ? nome : '');
         return '<div class="lt-outro" style="left:' + de + '%; width:' + (ate - de) + '%" title="' +
-          esc('Clipe ' + o.numero + ': ' + o.titulo) + '">' + rotulo + '</div>';
+          esc(nome) + '">' + esc(rotulo) + '</div>';
       }).join('');
 
     for (const [id, t] of [['edIni', ed.inicio], ['edFim', ed.fim]]) {
@@ -5300,7 +5301,7 @@
     if (linhas.length) linhas.push(['igual', 'timer', 'Antes tinha ' + emSegundos(b.fim - b.inicio)]);
     for (const o of outros) {
       const bate = Math.min(o.inicio + o.duracao, ed.fim) - Math.max(o.inicio, ed.inicio);
-      if (bate > 1) linhas.push(['alerta', 'triangle-alert', 'Repete ' + emSegundos(bate) + ' do clipe ' + o.numero]);
+      if (bate > 1) linhas.push(['alerta', 'triangle-alert', 'Repete ' + emSegundos(bate) + ' de ' + (o.titulo || 'Novo momento')]);
     }
     if (!linhas.length) linhas.push(['igual', 'check', 'Do mesmo jeito que está no arquivo']);
     return linhas;
@@ -5322,8 +5323,9 @@
     }
     const aqui = outros.filter((o) => Math.min(o.inicio + o.duracao, ed.fim) - Math.max(o.inicio, ed.inicio) > 1);
     if (aqui.length) {
-      linhas.push(['igual', 'layers', (aqui.length === 1 ? 'Já tem o clipe ' : 'Já tem os clipes ') +
-        aqui.map((o) => o.numero).join(', ') + ' aqui' + (exato ? '' : ' — os cortes novos não repetem')]);
+      linhas.push(['igual', 'layers', (aqui.length === 1 ? 'Já tem ' : 'Já tem estes momentos: ') +
+        aqui.map((o) => o.titulo || 'Novo momento').join(', ') + (aqui.length === 1 ? ' aqui' : '') +
+        (exato ? '' : ' — os cortes novos não repetem')]);
     }
     return linhas;
   }
@@ -5758,7 +5760,7 @@
           $('edGancho').value = ed.base.gancho;
           $('edLegendar').checked = ed.base.legendar;
         }
-        acabou('Pronto! O clipe ' + novo.numero + ' foi refeito — já está atualizado na lista e na pasta.', 'ok');
+        acabou('Pronto! ' + (novo.titulo || 'Novo momento') + ' foi refeito — já está atualizado na lista e na pasta.', 'ok');
       },
       erro: (m) => acabou(m, 'ruim'),
       caiu: () => acabou('Perdi o contato com o programa. Confira se a janela preta ainda está aberta.', 'ruim'),

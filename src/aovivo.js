@@ -1362,12 +1362,12 @@ class SessaoAoVivo {
         this.emitir({ tipo: 'clipe-atualizado', clipe });
       } catch (e) {
         // trecho sem fala (so jogo, so musica) nao e erro: so fica sem legenda
-        if (!/fala nenhuma/i.test(e.message)) this.emitir({ tipo: 'aviso', msg: 'Não consegui ouvir a fala do clipe ' + clipe.numero + ' (' + e.message + ').' });
+        if (!/fala nenhuma/i.test(e.message)) this.emitir({ tipo: 'aviso', msg: 'Não consegui ouvir ' + (clipe.titulo || 'este momento') + ' (' + e.message + ').' });
       } finally {
         try { fs.unlinkSync(wav); } catch (_) { }
       }
     } catch (e) {
-      this.emitir({ tipo: 'aviso', msg: 'O clipe ' + clipe.numero + ' está pronto, mas não deu pra preparar a edição dele (' + e.message + ').' });
+      this.emitir({ tipo: 'aviso', msg: (clipe.titulo || 'Este momento') + ' está pronto, mas não deu pra preparar a edição (' + e.message + ').' });
     } finally {
       this.travar(job, -1);
       this.fazendoOriginal = false;
